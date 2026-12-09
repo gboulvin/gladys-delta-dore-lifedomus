@@ -44,7 +44,7 @@
     },
     {
       "key": "host",
-      "type": "text",
+      "type": "string",
       "label": {
         "en": "Box address",
         "fr": "Adresse de la box",
@@ -67,7 +67,7 @@
     },
     {
       "key": "user",
-      "type": "text",
+      "type": "string",
       "label": {
         "en": "User",
         "fr": "Utilisateur",
