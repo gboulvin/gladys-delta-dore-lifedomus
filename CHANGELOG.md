@@ -24,6 +24,10 @@ the notes of the version's GitHub Release.
 
 - The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1).
 
+### Fixed
+
+- Manifest: the `host` and `user` configuration fields use the `string` type (`text` is not accepted by the store).
+
 ### Removed
 
 - The demo devices, weather station and example scene/widget entries of the template.
