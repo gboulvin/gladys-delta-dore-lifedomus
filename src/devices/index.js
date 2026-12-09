@@ -1,153 +1,192 @@
 // -----------------------------------------------------------------------------
-// Device registry.
+// Hub: the link between the Lifedomus box and Gladys.
 //
-// Add or remove device types here. Each device lives in its own file and
-// exposes the same shape:
-//   - key                        : short identifier (used in logs)
-//   - deviceExternalId(gladys)   : the device external_id (for dispatch)
-//   - buildDevice(gladys, config): the discovery payload sent to Gladys. Every
-//     feature carries `name`, `min`, `max`, `read_only` and `has_feedback`,
-//     even a text or image one (min: 0, max: 0): see switchDevice.js
-//   - onPoll(gladys, config)      (optional): periodic read, for a device
-//     published with a `poll_frequency` (see createPoller below)
-//   - onSetValue(gladys, {...})   (optional): run a user command
-//   - onGetImage(gladys, {...})   (optional): fresh camera capture, resolved
-//     as an `image/jpg;base64,...` string (cameras only)
-//   - startPush(gladys, config)   (optional): subscribe to a real-time stream
-//   - transport(gladys, config)   (optional): effective transport of the
-//     device, shown as a badge in Gladys. Either a plain string ('local' |
-//     'cloud' | 'unreachable') or an object `{ transport, degraded, message }`
-//     to also flag the "works, but not nominal" state (orange dot + tooltip)
-//   - identify(gladys, {...})     (optional): make the physical device signal
-//     itself (blink...), used by the `identify` manifest action
-//   - actions                     (optional): manifest action handlers, keyed
-//     by the action `key` declared in gladys-assistant-integration.json
-//   - sceneTriggers               (optional): keys of the manifest
-//     `scene_triggers` the device fires with `gladys.publishSceneEvent`
+// It owns the client, a snapshot of the devices of the box and the connection
+// status. `refresh()` reads every category once (shared by all the polls of a
+// minute), publishes the states that changed and fires the scene triggers:
+//   - `detector_triggered`: a detector goes from idle to triggered;
+//   - `connection_changed`: the box becomes reachable or unreachable.
 // -----------------------------------------------------------------------------
 
-import { DEVICE_POLL_FREQUENCIES } from '@gladysassistant/integration-sdk';
-import { weatherStation } from './weatherStation.js';
-import { switchDevice } from './switchDevice.js';
-import { light } from './light.js';
-import { plug } from './plug.js';
-import { motionSensor } from './motionSensor.js';
-import { camera } from './camera.js';
+import { createLogger } from '@gladysassistant/integration-sdk';
+import { LifedomusClient } from '../lifedomus.js';
+import { KINDS } from './kinds.js';
 
-export const DEVICE_BLUEPRINTS = [weatherStation, switchDevice, light, plug, motionSensor, camera];
+const logger = createLogger({ name: 'hub' });
 
-// Every scene trigger key the devices fire: each one must be declared in the
-// manifest `scene_triggers` field, or the core answers 404 (see the tests).
-export const SCENE_TRIGGER_KEYS = DEVICE_BLUEPRINTS.flatMap((bp) => bp.sceneTriggers ?? []);
+export const DETECTOR_TRIGGERED_TRIGGER = 'detector_triggered';
+export const CONNECTION_CHANGED_TRIGGER = 'connection_changed';
+export const SCENE_TRIGGER_KEYS = [DETECTOR_TRIGGERED_TRIGGER, CONNECTION_CHANGED_TRIGGER];
 
-/**
- * Build the discovery payload for Gladys (all devices).
- */
-export function buildDiscoveredDevices(gladys, config) {
-  return DEVICE_BLUEPRINTS.map((bp) => bp.buildDevice(gladys, config));
-}
+// Polls of the same minute share one read of the box.
+const MAX_AGE_MS = 20_000;
 
-/**
- * Find the blueprint that owns a given device, from its external_id
- * (used to route onPoll / onSetValue / onGetImage to the right device).
- */
-export function findBlueprintByDevice(gladys, device) {
-  return DEVICE_BLUEPRINTS.find((bp) => bp.deviceExternalId(gladys) === device.external_id);
-}
+export function createHub(gladys, { createClient = (config) => new LifedomusClient(config) } = {}) {
+  let client = null;
+  let snapshots = new Map(); // device_key -> { kind, ...snapshot }
+  let online = null; // null = unknown yet
+  let lastError = null;
+  let version = null;
+  let lastRefresh = 0;
+  let inflight = null;
 
-// Gladys' poll ticks drift by a few milliseconds: a read due within the next
-// half-minute runs now, so a 300 s interval does not slip to 360 s.
-const POLL_TOLERANCE_MS = DEVICE_POLL_FREQUENCIES.EVERY_MINUTES / 2;
+  const byExternalId = () =>
+    new Map(
+      [...snapshots.values()].map((snap) => [gladys.externalIds(snap.kind, snap.key).device, snap]),
+    );
 
-/**
- * Create the `onPoll` dispatcher: route the poll to the owner blueprint, at
- * the refresh interval the user chose (`poll_frequency` config, in seconds).
- *
- * Gladys polls a device at a fixed pace, read once when the device is
- * created and at most once a minute (DEVICE_POLL_FREQUENCIES). The polled
- * devices declare that minute, and the slower interval of the config is
- * applied here by skipping the polls in between: the user can change it at
- * any time, without re-creating the devices.
- *
- * Resolves `true` when the device was read, `false` when the poll was
- * skipped. A read that throws is retried at the next poll.
- */
-export function createPoller() {
-  const lastReads = new Map();
-  return async function pollDevice(gladys, device, config) {
-    const blueprint = findBlueprintByDevice(gladys, device);
-    if (!blueprint || typeof blueprint.onPoll !== 'function') {
-      return false;
+  async function setOnline(value, error = null) {
+    lastError = error;
+    if (online === value) return;
+    const previous = online;
+    online = value;
+    // No event for the very first status: nothing changed, it is just known.
+    if (previous !== null) {
+      await gladys
+        .publishSceneEvent(CONNECTION_CHANGED_TRIGGER, { status: value ? 'online' : 'offline' })
+        .catch((err) => logger.error('publishSceneEvent failed', err));
     }
-    const now = Date.now();
-    const lastRead = lastReads.get(device.external_id);
-    if (
-      lastRead !== undefined &&
-      now - lastRead < config.poll_frequency * 1000 - POLL_TOLERANCE_MS
-    ) {
-      return false;
-    }
-    await blueprint.onPoll(gladys, config);
-    lastReads.set(device.external_id, now);
-    return true;
-  };
-}
-
-/**
- * Build the `publishTransports` payload: one entry per blueprint that reports
- * its effective transport (dual-channel devices). Devices with a single,
- * obvious channel simply do not implement `transport()`.
- *
- * A blueprint returns either a plain transport string, or an object
- * `{ transport, degraded, message }` when it needs to flag a degraded state
- * (SDK v0.7+): "it works, but not in the nominal mode" — e.g. local preferred
- * but refused, falling back to cloud. Entries WITHOUT `degraded` clear a
- * previously published degraded state, so nominal blueprints have nothing
- * special to do.
- */
-export function buildTransportEntries(gladys, config) {
-  return DEVICE_BLUEPRINTS.filter((bp) => typeof bp.transport === 'function').map((bp) => {
-    const reported = bp.transport(gladys, config);
-    const entry = typeof reported === 'string' ? { transport: reported } : reported;
-    return { external_id: bp.deviceExternalId(gladys), ...entry };
-  });
-}
-
-/**
- * Make a device signal itself (blink...) so the user can spot it among
- * identical hardware. Resolves `false` when the device has no way to.
- *
- * Written once, reached from three surfaces: the `identify` manifest action
- * (Configuration screen), the `identify_device` scene action (src/scenes.js)
- * and the button of the `demo_status` dashboard widget (src/widgets.js).
- */
-export async function signalDevice(gladys, externalId, config) {
-  const blueprint = findBlueprintByDevice(gladys, { external_id: externalId });
-  if (!blueprint || typeof blueprint.identify !== 'function') {
-    return false;
   }
-  await blueprint.identify(gladys, { config });
-  return true;
-}
 
-/**
- * Handler of the `identify` manifest action: make the chosen device signal
- * itself, and say so under the button.
- *
- * `externalId` comes from the action's dynamic select (`"source": "devices"`
- * in the manifest): the Configuration screen populates the options with the
- * integration's OWN created devices (label = device name, value =
- * external_id), so the user never copies an identifier by hand.
- */
-export async function identifyDevice(gladys, externalId, config) {
-  if (!(await signalDevice(gladys, externalId, config))) {
+  async function readAll() {
+    const next = new Map();
+    for (const kind of Object.values(KINDS)) {
+      for (const node of await client.listDevices(kind.category)) {
+        const snap = { kind: kind.kind, ...kind.parse(node) };
+        next.set(snap.key, snap);
+      }
+    }
+    return next;
+  }
+
+  async function publishChanges(previous, next) {
+    const states = [];
+    for (const snap of next.values()) {
+      states.push(
+        ...KINDS[snap.kind]
+          .states(gladys, snap)
+          .map(({ id, state }) => ({ device_feature_external_id: id, state })),
+      );
+      const before = previous.get(snap.key);
+      // Only a real idle -> triggered edge is an event, never the first read.
+      if (snap.kind === 'detector' && before?.triggered === false && snap.triggered === true) {
+        await gladys
+          .publishSceneEvent(DETECTOR_TRIGGERED_TRIGGER, {
+            device: gladys.externalIds('detector', snap.key).device,
+            device_name: snap.label,
+            room: snap.room,
+          })
+          .catch((err) => logger.error('publishSceneEvent failed', err));
+      }
+    }
+    if (states.length > 0) await gladys.publishChangedStates(states, { heartbeat: 30 * 60 * 1000 });
+  }
+
+  async function doRefresh() {
+    try {
+      const next = await readAll();
+      const previous = snapshots;
+      snapshots = next;
+      lastRefresh = Date.now();
+      await setOnline(true);
+      await publishChanges(previous, next);
+    } catch (err) {
+      logger.warn(`Refresh failed: ${err.message}`);
+      await setOnline(false, err.message);
+      throw err;
+    }
+  }
+
+  const hub = {
+    /** (Re)create the client from a normalized config. */
+    configure(config) {
+      client = config.host ? createClient(config) : null;
+      snapshots = new Map();
+      online = null;
+      lastRefresh = 0;
+      version = null;
+    },
+
+    get configured() {
+      return client !== null;
+    },
+
+    /** Read the box, unless a recent read is available. */
+    async refresh({ force = false } = {}) {
+      if (!client) throw new Error('The box address is not configured');
+      if (!force && Date.now() - lastRefresh < MAX_AGE_MS) return;
+      inflight ??= doRefresh().finally(() => {
+        inflight = null;
+      });
+      await inflight;
+    },
+
+    /** The discovery payload: every device of the box. */
+    async discover() {
+      await hub.refresh({ force: true });
+      return [...snapshots.values()].map((snap) => KINDS[snap.kind].build(gladys, snap));
+    },
+
+    find(externalId) {
+      return byExternalId().get(externalId);
+    },
+
+    devices(kind) {
+      return [...snapshots.values()].filter((snap) => !kind || snap.kind === kind);
+    },
+
+    async command(snap, fn) {
+      if (!client) throw new Error('The box address is not configured');
+      await fn(client, snap);
+    },
+
+    async setValue(device, feature, value) {
+      const snap = hub.find(device.external_id);
+      if (!snap) throw new Error(`Unknown device ${device.external_id}`);
+      const kind = KINDS[snap.kind];
+      if (typeof kind.setValue !== 'function') throw new Error(`${snap.label} is read-only`);
+      const prefix = `${device.external_id}:`;
+      await hub.command(snap, (c, s) =>
+        kind.setValue(c, s, feature.external_id.slice(prefix.length), value),
+      );
+      // Report the new state without waiting for the next poll.
+      hub.refresh({ force: true }).catch(() => {});
+    },
+
+    /** Connect, log in and read the version: the "test connection" action. */
+    async check() {
+      if (!client) throw new Error('The box address is not configured');
+      version = await client.getVersion();
+      await client.login();
+      return version;
+    },
+
+    async accounts() {
+      if (!client) throw new Error('The box address is not configured');
+      const sites = await client.listSites();
+      const out = [];
+      for (const site of sites) {
+        out.push({ site, users: await client.listUsers(site.site_key) });
+      }
+      return out;
+    },
+
+    status() {
+      return { online, error: lastError, version, counts: counts() };
+    },
+  };
+
+  function counts() {
+    const all = [...snapshots.values()];
     return {
-      en: 'This device has no way to signal itself.',
-      fr: 'Cet appareil ne peut pas se signaler.',
+      lights: all.filter((s) => s.kind === 'light').length,
+      lightsOn: all.filter((s) => s.kind === 'light' && s.on === true).length,
+      shutters: all.filter((s) => s.kind === 'shutter').length,
+      shuttersOpen: all.filter((s) => s.kind === 'shutter' && s.position > 0).length,
+      detectors: all.filter((s) => s.kind === 'detector').length,
+      detectorsTriggered: all.filter((s) => s.kind === 'detector' && s.triggered === true).length,
     };
   }
-  return {
-    en: 'Look around: the device is signalling itself.',
-    fr: "Regardez autour de vous : l'appareil se signale.",
-  };
+
+  return hub;
 }

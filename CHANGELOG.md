@@ -13,5 +13,19 @@ the notes of the version's GitHub Release.
 ### Added
 
 - First version of the Delta Dore Lifedomus integration, created from the Gladys JavaScript template.
+- Local connection to the Lifedomus box (HTTPS, port 8443, certificate pinned on first use) with user and password.
+- Automatic discovery of lights (on/off, dimmers), shutters (open, close, stop, position), detectors and push buttons.
+- Scene triggers `detector_triggered` and `connection_changed`.
+- Scene actions `push_button`, `move_shutter` and `refresh_devices`.
+- Dashboard widget `box_status`, and the `test_connection` and `list_users` configuration actions.
+- Manifest texts and documentation in English, French, German and Spanish; new cover image.
+
+### Changed
+
+- The SDK `@gladysassistant/integration-sdk` is already at its latest version (0.16.1).
+
+### Removed
+
+- The demo devices, weather station and example scene/widget entries of the template.
 
 [Unreleased]: https://github.com/gboulvin/gladys-delta-dore-lifedomus/commits/main
