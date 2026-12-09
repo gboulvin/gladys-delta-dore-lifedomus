@@ -1,16 +1,18 @@
 {
   "manifest_version": 1,
   "type": "device",
-  "name": "Demo Devices Template",
+  "name": "Delta Dore Lifedomus",
   "description": {
-    "en": "Starter template showing sensors, a switch, a dimmable light and a smart plug.",
-    "fr": "Template de démarrage : capteurs, interrupteur, lampe variable et prise connectée."
+    "en": "Delta Dore Lifedomus box",
+    "fr": "Intégration Delta Dore Lifedomus pour Gladys Assistant.",
+    "de": "Delta Dore Lifedomus-Integration für Gladys Assistant.",
+    "es": "Integración de Delta Dore Lifedomus para Gladys Assistant."
   },
   "version": "1.0.0",
-  "docker_image": "ghcr.io/gladysassistant/integration-template-js:1.0.0",
+  "docker_image": "ghcr.io/gboulvin/gladys-delta-dore-lifedomus:1.0.0",
   "gladys_version": ">=5.1.0",
-  "cover_image": "https://raw.githubusercontent.com/GladysAssistant/integration-template-js/master/cover.png",
-  "categories": ["lighting", "security", "environment"],
+  "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-delta-dore-lifedomus/main/cover.png",
+  "categories": ["protocols"],
   "transports": ["local", "cloud"],
   "config_schema": [
     {
