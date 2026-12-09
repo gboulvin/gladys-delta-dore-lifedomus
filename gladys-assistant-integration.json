@@ -3,177 +3,408 @@
   "type": "device",
   "name": "Delta Dore Lifedomus",
   "description": {
-    "en": "Delta Dore Lifedomus box",
-    "fr": "Intégration Delta Dore Lifedomus pour Gladys Assistant.",
-    "de": "Delta Dore Lifedomus-Integration für Gladys Assistant.",
-    "es": "Integración de Delta Dore Lifedomus para Gladys Assistant."
+    "en": "Control your Delta Dore Lifedomus box locally: lights, shutters, detectors",
+    "fr": "Pilotez votre box Delta Dore Lifedomus en local : lumières, volets, détecteurs",
+    "de": "Delta Dore Lifedomus lokal steuern: Lichter, Rollläden und Melder",
+    "es": "Controle su caja Delta Dore Lifedomus en local: luces, persianas y detectores"
   },
   "version": "1.0.0",
   "docker_image": "ghcr.io/gboulvin/gladys-delta-dore-lifedomus:1.0.0",
   "gladys_version": ">=5.1.0",
   "cover_image": "https://raw.githubusercontent.com/gboulvin/gladys-delta-dore-lifedomus/main/cover.png",
   "categories": ["protocols"],
-  "transports": ["local", "cloud"],
+  "transports": ["local"],
   "config_schema": [
     {
       "key": "intro",
       "type": "section",
-      "label": { "en": "Getting started", "fr": "Pour commencer" },
+      "label": {
+        "en": "Getting started",
+        "fr": "Pour commencer",
+        "de": "Erste Schritte",
+        "es": "Primeros pasos"
+      },
       "description": {
-        "en": "The demo weather station reads real data from the free Open-Meteo API: pick the coordinates to observe. No account, no API key.",
-        "fr": "La station météo de démonstration lit de vraies données via l'API gratuite Open-Meteo : choisissez les coordonnées à observer. Pas de compte, pas de clé d'API."
+        "en": "Enter the local address of your Lifedomus box and an account of the box. Everything stays on your home network.",
+        "fr": "Renseignez l'adresse locale de votre box Lifedomus et un compte de la box. Tout reste sur votre réseau local.",
+        "de": "Geben Sie die lokale Adresse Ihrer Lifedomus-Box und ein Konto der Box ein. Alles bleibt in Ihrem Heimnetz.",
+        "es": "Introduzca la dirección local de su caja Lifedomus y una cuenta de la caja. Todo permanece en su red local."
       },
       "links": [
         {
-          "url": "https://open-meteo.com/en/docs",
-          "label": { "en": "Open-Meteo documentation", "fr": "Documentation Open-Meteo" }
+          "url": "https://github.com/svalsemey/hassio-lifedomus",
+          "label": {
+            "en": "Lifedomus protocol notes",
+            "fr": "Notes sur le protocole Lifedomus",
+            "de": "Hinweise zum Lifedomus-Protokoll",
+            "es": "Notas del protocolo Lifedomus"
+          }
         }
       ]
     },
     {
-      "key": "latitude",
-      "type": "number",
-      "label": { "en": "Latitude", "fr": "Latitude" },
-      "description": {
-        "en": "Latitude used for the demo weather sensor.",
-        "fr": "Latitude utilisée par le capteur météo de démonstration."
+      "key": "host",
+      "type": "text",
+      "label": {
+        "en": "Box address",
+        "fr": "Adresse de la box",
+        "de": "Adresse der Box",
+        "es": "Dirección de la caja"
       },
-      "placeholder": { "en": "e.g. 48.8566", "fr": "ex. 48.8566" },
-      "required": true,
-      "default": 48.8566,
-      "min": -90,
-      "max": 90
+      "description": {
+        "en": "IP address or host name of the box on your network (port 8443).",
+        "fr": "Adresse IP ou nom d'hôte de la box sur votre réseau (port 8443).",
+        "de": "IP-Adresse oder Hostname der Box in Ihrem Netzwerk (Port 8443).",
+        "es": "Dirección IP o nombre de host de la caja en su red (puerto 8443)."
+      },
+      "placeholder": {
+        "en": "e.g. 192.168.1.50",
+        "fr": "ex. 192.168.1.50",
+        "de": "z. B. 192.168.1.50",
+        "es": "p. ej. 192.168.1.50"
+      },
+      "required": true
     },
     {
-      "key": "longitude",
-      "type": "number",
-      "label": { "en": "Longitude", "fr": "Longitude" },
-      "description": {
-        "en": "Longitude used for the demo weather sensor.",
-        "fr": "Longitude utilisée par le capteur météo de démonstration."
+      "key": "user",
+      "type": "text",
+      "label": {
+        "en": "User",
+        "fr": "Utilisateur",
+        "de": "Benutzer",
+        "es": "Usuario"
       },
-      "placeholder": { "en": "e.g. 2.3522", "fr": "ex. 2.3522" },
-      "required": true,
-      "default": 2.3522,
-      "min": -180,
-      "max": 180
+      "description": {
+        "en": "Nickname of a user of the box (the \"List the users\" button shows them).",
+        "fr": "Pseudo d'un utilisateur de la box (le bouton « Lister les utilisateurs » les affiche).",
+        "de": "Spitzname eines Benutzers der Box (die Schaltfläche „Benutzer auflisten“ zeigt sie an).",
+        "es": "Apodo de un usuario de la caja (el botón «Listar usuarios» los muestra)."
+      },
+      "placeholder": {
+        "en": "e.g. Admin",
+        "fr": "ex. Admin",
+        "de": "z. B. Admin",
+        "es": "p. ej. Admin"
+      },
+      "required": true
     },
     {
-      "key": "unit",
-      "type": "select",
-      "label": { "en": "Temperature unit", "fr": "Unité de température" },
-      "required": false,
-      "default": "celsius",
-      "options": [
-        { "value": "celsius", "label": { "en": "Celsius", "fr": "Celsius" } },
-        { "value": "fahrenheit", "label": { "en": "Fahrenheit", "fr": "Fahrenheit" } }
-      ]
-    },
-    {
-      "key": "poll_frequency",
-      "type": "number",
-      "label": { "en": "Refresh interval (s)", "fr": "Intervalle de rafraîchissement (s)" },
-      "description": {
-        "en": "How often sensors are polled, in seconds (one minute minimum).",
-        "fr": "Fréquence d'interrogation des capteurs, en secondes (une minute minimum)."
+      "key": "password",
+      "type": "secret",
+      "label": {
+        "en": "Password",
+        "fr": "Mot de passe",
+        "de": "Passwort",
+        "es": "Contraseña"
       },
-      "required": false,
-      "default": 300,
-      "min": 60,
-      "max": 3600
+      "required": true
     }
   ],
   "actions": [
     {
-      "key": "test_weather",
-      "label": { "en": "Test the weather provider", "fr": "Tester le fournisseur météo" },
+      "key": "test_connection",
+      "label": {
+        "en": "Test the connection",
+        "fr": "Tester la connexion",
+        "de": "Verbindung testen",
+        "es": "Probar la conexión"
+      },
       "timeout_seconds": 30
     },
     {
-      "key": "identify",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "fields": [
-        {
-          "key": "device",
-          "type": "select",
-          "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
-          "required": true
-        }
-      ]
+      "key": "list_users",
+      "label": {
+        "en": "List the users",
+        "fr": "Lister les utilisateurs",
+        "de": "Benutzer auflisten",
+        "es": "Listar usuarios"
+      },
+      "timeout_seconds": 30
     }
   ],
   "scene_triggers": [
     {
-      "key": "motion_detected",
-      "label": { "en": "Motion detected", "fr": "Mouvement détecté" },
+      "key": "detector_triggered",
+      "label": {
+        "en": "Detector triggered",
+        "fr": "Détecteur déclenché",
+        "de": "Melder ausgelöst",
+        "es": "Detector activado"
+      },
       "description": {
-        "en": "A demo motion sensor saw a person or an animal move.",
-        "fr": "Un détecteur de démonstration a vu bouger une personne ou un animal."
+        "en": "A detector of the box (motion, smoke, opening, leak...) just triggered.",
+        "fr": "Un détecteur de la box (mouvement, fumée, ouverture, fuite...) vient de se déclencher.",
+        "de": "Ein Melder der Box (Bewegung, Rauch, Öffnung, Leck ...) hat gerade ausgelöst.",
+        "es": "Un detector de la caja (movimiento, humo, apertura, fuga...) acaba de activarse."
       },
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Sensor", "fr": "Détecteur" }
+          "label": {
+            "en": "Detector",
+            "fr": "Détecteur",
+            "de": "Melder",
+            "es": "Detector"
+          }
+        }
+      ],
+      "variables": [
+        {
+          "key": "device_name",
+          "type": "string",
+          "label": {
+            "en": "Detector name",
+            "fr": "Nom du détecteur",
+            "de": "Name des Melders",
+            "es": "Nombre del detector"
+          }
         },
         {
-          "key": "target",
-          "type": "multi_select",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" },
+          "key": "room",
+          "type": "string",
+          "label": {
+            "en": "Room",
+            "fr": "Pièce",
+            "de": "Raum",
+            "es": "Habitación"
+          }
+        }
+      ]
+    },
+    {
+      "key": "connection_changed",
+      "label": {
+        "en": "Box connection changed",
+        "fr": "Connexion de la box modifiée",
+        "de": "Verbindung der Box geändert",
+        "es": "Conexión de la caja modificada"
+      },
+      "description": {
+        "en": "The Lifedomus box became reachable again or stopped answering.",
+        "fr": "La box Lifedomus répond de nouveau ou a cessé de répondre.",
+        "de": "Die Lifedomus-Box ist wieder erreichbar oder antwortet nicht mehr.",
+        "es": "La caja Lifedomus vuelve a responder o ha dejado de responder."
+      },
+      "fields": [
+        {
+          "key": "status",
+          "type": "select",
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          },
           "options": [
-            { "value": "person", "label": { "en": "Person", "fr": "Personne" } },
-            { "value": "animal", "label": { "en": "Animal", "fr": "Animal" } }
+            {
+              "value": "online",
+              "label": {
+                "en": "Online",
+                "fr": "En ligne",
+                "de": "Online",
+                "es": "En línea"
+              }
+            },
+            {
+              "value": "offline",
+              "label": {
+                "en": "Offline",
+                "fr": "Hors ligne",
+                "de": "Offline",
+                "es": "Sin conexión"
+              }
+            }
           ]
         }
       ],
       "variables": [
         {
-          "key": "target",
+          "key": "status",
           "type": "string",
-          "label": { "en": "What moved", "fr": "Ce qui a bougé" }
+          "label": {
+            "en": "Status",
+            "fr": "État",
+            "de": "Status",
+            "es": "Estado"
+          }
         }
       ]
     }
   ],
   "scene_actions": [
     {
-      "key": "identify_device",
-      "label": { "en": "Identify a device", "fr": "Identifier un appareil" },
-      "description": {
-        "en": "Make a device signal itself (the demo light blinks).",
-        "fr": "Fait se signaler un appareil (la lampe de démonstration clignote)."
+      "key": "push_button",
+      "label": {
+        "en": "Press a push button",
+        "fr": "Appuyer sur un bouton poussoir",
+        "de": "Taster drücken",
+        "es": "Pulsar un botón"
       },
-      "timeout_seconds": 15,
+      "description": {
+        "en": "Press a push button of the box.",
+        "fr": "Appuie sur un bouton poussoir de la box.",
+        "de": "Drückt einen Taster der Box.",
+        "es": "Pulsa un botón de la caja."
+      },
+      "timeout_seconds": 20,
       "fields": [
         {
           "key": "device",
           "type": "select",
           "source": "devices",
-          "label": { "en": "Device", "fr": "Appareil" },
+          "label": {
+            "en": "Button",
+            "fr": "Bouton",
+            "de": "Taster",
+            "es": "Botón"
+          },
           "required": true
         }
       ],
       "outputs": [
         {
-          "key": "signalled",
+          "key": "pushed",
           "type": "boolean",
-          "label": { "en": "Device signalled", "fr": "Appareil signalé" }
+          "label": {
+            "en": "Button pressed",
+            "fr": "Bouton pressé",
+            "de": "Taster gedrückt",
+            "es": "Botón pulsado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "move_shutter",
+      "label": {
+        "en": "Move a shutter",
+        "fr": "Piloter un volet",
+        "de": "Rollladen steuern",
+        "es": "Mover una persiana"
+      },
+      "description": {
+        "en": "Open, close or stop a shutter.",
+        "fr": "Ouvre, ferme ou arrête un volet.",
+        "de": "Öffnet, schließt oder stoppt einen Rollladen.",
+        "es": "Abre, cierra o detiene una persiana."
+      },
+      "timeout_seconds": 20,
+      "fields": [
+        {
+          "key": "device",
+          "type": "select",
+          "source": "devices",
+          "label": {
+            "en": "Shutter",
+            "fr": "Volet",
+            "de": "Rollladen",
+            "es": "Persiana"
+          },
+          "required": true
+        },
+        {
+          "key": "command",
+          "type": "select",
+          "label": {
+            "en": "Command",
+            "fr": "Commande",
+            "de": "Befehl",
+            "es": "Comando"
+          },
+          "required": true,
+          "default": "open",
+          "options": [
+            {
+              "value": "open",
+              "label": {
+                "en": "Open",
+                "fr": "Ouvrir",
+                "de": "Öffnen",
+                "es": "Abrir"
+              }
+            },
+            {
+              "value": "close",
+              "label": {
+                "en": "Close",
+                "fr": "Fermer",
+                "de": "Schließen",
+                "es": "Cerrar"
+              }
+            },
+            {
+              "value": "stop",
+              "label": {
+                "en": "Stop",
+                "fr": "Arrêter",
+                "de": "Stoppen",
+                "es": "Detener"
+              }
+            }
+          ]
+        }
+      ],
+      "outputs": [
+        {
+          "key": "sent",
+          "type": "boolean",
+          "label": {
+            "en": "Command sent",
+            "fr": "Commande envoyée",
+            "de": "Befehl gesendet",
+            "es": "Comando enviado"
+          }
+        }
+      ]
+    },
+    {
+      "key": "refresh_devices",
+      "label": {
+        "en": "Refresh the devices",
+        "fr": "Rafraîchir les appareils",
+        "de": "Geräte aktualisieren",
+        "es": "Actualizar los dispositivos"
+      },
+      "description": {
+        "en": "Read the current state of all the devices of the box.",
+        "fr": "Lit l'état actuel de tous les appareils de la box.",
+        "de": "Liest den aktuellen Zustand aller Geräte der Box.",
+        "es": "Lee el estado actual de todos los dispositivos de la caja."
+      },
+      "timeout_seconds": 30,
+      "outputs": [
+        {
+          "key": "devices",
+          "type": "number",
+          "label": {
+            "en": "Devices found",
+            "fr": "Appareils trouvés",
+            "de": "Gefundene Geräte",
+            "es": "Dispositivos encontrados"
+          }
         }
       ]
     }
   ],
   "widgets": [
     {
-      "key": "demo_status",
-      "label": { "en": "Demo status", "fr": "État de la démo" },
-      "description": {
-        "en": "Live temperature and plug power, plug connection and observed location.",
-        "fr": "Température et puissance en direct, connexion de la prise, position observée."
+      "key": "box_status",
+      "label": {
+        "en": "Lifedomus box",
+        "fr": "Box Lifedomus",
+        "de": "Lifedomus-Box",
+        "es": "Caja Lifedomus"
       },
-      "icon": "activity",
-      "action_timeout_seconds": 15
+      "description": {
+        "en": "Box connection, lights on, shutters open and triggered detectors.",
+        "fr": "Connexion de la box, lumières allumées, volets ouverts et détecteurs déclenchés.",
+        "de": "Verbindung der Box, Lichter an, Rollläden offen und ausgelöste Melder.",
+        "es": "Conexión de la caja, luces encendidas, persianas abiertas y detectores activados."
+      },
+      "icon": "home",
+      "action_timeout_seconds": 20
     }
   ]
 }

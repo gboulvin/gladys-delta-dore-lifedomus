@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 534" width="800" height="534">
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0b3d6e"/>
+      <stop offset="1" stop-color="#0a2540"/>
+    </linearGradient>
+  </defs>
+  <rect width="800" height="534" fill="url(#bg)"/>
+  <!-- house -->
+  <path d="M400 70 L610 215 L575 215 L575 380 L225 380 L225 215 L190 215 Z" fill="#12548f" stroke="#ffffff" stroke-width="8" stroke-linejoin="round"/>
+  <!-- window with shutter slats -->
+  <rect x="265" y="245" width="90" height="90" rx="6" fill="#0a2540" stroke="#ffffff" stroke-width="6"/>
+  <g stroke="#7fb8ea" stroke-width="5"><line x1="275" y1="265" x2="345" y2="265"/><line x1="275" y1="285" x2="345" y2="285"/><line x1="275" y1="305" x2="345" y2="305"/></g>
+  <!-- light bulb -->
+  <circle cx="470" cy="270" r="34" fill="#ffc83d"/>
+  <rect x="455" y="300" width="30" height="22" rx="4" fill="#ffffff"/>
+  <g stroke="#ffc83d" stroke-width="6" stroke-linecap="round"><line x1="470" y1="215" x2="470" y2="226"/><line x1="425" y1="232" x2="433" y2="240"/><line x1="515" y1="232" x2="507" y2="240"/></g>
+  <!-- local network waves -->
+  <g fill="none" stroke="#ffc83d" stroke-width="8" stroke-linecap="round">
+    <path d="M350 160 a70 70 0 0 1 100 0"/>
+    <path d="M370 180 a42 42 0 0 1 60 0"/>
+  </g>
+  <circle cx="400" cy="200" r="8" fill="#ffc83d"/>
+  <text x="400" y="445" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="58" font-weight="700" fill="#ffffff">Delta Dore Lifedomus</text>
+  <text x="400" y="490" text-anchor="middle" font-family="Helvetica, Arial, sans-serif" font-size="26" fill="#7fb8ea">Gladys Assistant · local</text>
+</svg>
